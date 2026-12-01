@@ -44,8 +44,17 @@ export async function uploadCVFile(file: File): Promise<{
     body: formData,
   });
   if (!res.ok) {
-    const errData = await res.json();
-    throw new Error(errData.detail || 'CV text extraction failed');
+    // Error pages (e.g. a Vercel 500) are plain text, not JSON — parse safely.
+    let detail = 'CV text extraction failed';
+    const text = await res.text().catch(() => '');
+    if (text) {
+      try {
+        detail = JSON.parse(text).detail || detail;
+      } catch {
+        detail = text.slice(0, 200);
+      }
+    }
+    throw new Error(detail);
   }
   return res.json();
 }
@@ -61,8 +70,16 @@ export async function runProfileAnalysis(payload: {
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    const errData = await res.json();
-    throw new Error(errData.detail || 'Analysis request failed');
+    let detail = 'Analysis request failed';
+    const text = await res.text().catch(() => '');
+    if (text) {
+      try {
+        detail = JSON.parse(text).detail || detail;
+      } catch {
+        detail = text.slice(0, 200);
+      }
+    }
+    throw new Error(detail);
   }
   return res.json();
 }
