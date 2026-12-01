@@ -2,20 +2,21 @@ import json
 import os
 import re
 from typing import Dict, List, Set, Tuple, Any
-import spacy
+
 
 class SkillExtractor:
     def __init__(self, taxonomy_path: str = None):
         if taxonomy_path is None:
             taxonomy_path = os.path.join(os.path.dirname(__file__), "..", "data", "skill_taxonomy.json")
-        
+
         with open(taxonomy_path, "r", encoding="utf-8") as f:
             self.taxonomy_data = json.load(f)["categories"]
-            
-        try:
-            self.nlp = spacy.load("en_core_web_sm")
-        except Exception:
-            self.nlp = None
+
+        # NOTE: spaCy was removed — it was loaded here but never used
+        # (skill extraction below is pure regex over the taxonomy), and it
+        # added ~190MB to the serverless bundle. self.nlp stays as None
+        # so any future code checking it keeps working.
+        self.nlp = None
 
         # Build alias lookup map -> normalized skill name
         self.alias_to_canonical: Dict[str, Tuple[str, str]] = {}
