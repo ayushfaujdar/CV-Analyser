@@ -187,9 +187,26 @@ async def analyze_profile(payload: AnalyzeRequest):
     )
 
     # 7. External Integrations (GitHub, LinkedIn, Tableau, Power BI)
-    github_analysis_raw = await GitHubService.analyze_profile(
-        cand_info.github_url, token=settings.GITHUB_TOKEN
-    )
+    # GitHub is best-effort: if its API is unreachable, degrade gracefully
+    # instead of failing the whole analysis with a 500.
+    try:
+        github_analysis_raw = await GitHubService.analyze_profile(
+            cand_info.github_url, token=settings.GITHUB_TOKEN
+        )
+    except Exception:
+        github_analysis_raw = {
+            "username": "",
+            "connected": False,
+            "status_message": "GitHub analysis unavailable — external service unreachable",
+            "public_repos_count": 0,
+            "followers": 0,
+            "total_stars": 0,
+            "top_languages": {},
+            "documentation_score": 0.0,
+            "github_score": 0.0,
+            "recent_repositories": [],
+            "recommendations": ["GitHub profile could not be verified at analysis time."],
+        }
     github_analysis_res = GitHubAnalysis(**github_analysis_raw)
 
     linkedin_status = LinkedInService.analyze_link(cand_info.linkedin_url)
