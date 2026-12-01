@@ -39,7 +39,9 @@ class GitHubService:
         if token:
             headers["Authorization"] = f"token {token}"
 
-        async with httpx.AsyncClient(timeout=8.0) as client:
+        # trust_env=False: never let a host's proxy env vars (e.g. a malformed
+        # NO_PROXY) crash client creation — a GitHub outage must not kill analysis.
+        async with httpx.AsyncClient(timeout=8.0, trust_env=False) as client:
             try:
                 # 1. Fetch User Profile
                 user_resp = await client.get(f"https://api.github.com/users/{username}", headers=headers)
